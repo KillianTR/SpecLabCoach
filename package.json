@@ -1,0 +1,43 @@
+{
+  "name": "speclab-coach",
+  "productName": "SpecLab Coach",
+  "version": "0.1.0",
+  "description": "Coaching tool for iRacing: replay control, live telemetry and on-screen drawing. Created by Vznum.",
+  "private": true,
+  "main": "dist-electron/electron/main.js",
+  "scripts": {
+    "dev:renderer": "vite",
+    "build:renderer": "vite build",
+    "build:main": "tsc -p tsconfig.electron.json",
+    "build": "npm run build:renderer && npm run build:main",
+    "start": "npm run build && electron .",
+    "mock": "npm run build && cross-env COACH_MOCK=1 electron .",
+    "check": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "dist": "npm run build && electron-builder --win --publish never"
+  },
+  "dependencies": {
+    "irsdk-node": "^4.4.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^5.0.0",
+    "cross-env": "^7.0.3",
+    "electron": "^33.0.0",
+    "electron-builder": "^25.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^7.0.0"
+  },
+  "build": {
+    "appId": "com.speclab.coach",
+    "productName": "SpecLab Coach",
+    "directories": { "output": "release" },
+    "files": ["dist-electron/**", "dist-renderer/**", "package.json"],
+    "asarUnpack": ["**/*.node"],
+    "win": { "target": "nsis", "icon": "build/icon.ico" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}

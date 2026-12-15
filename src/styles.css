@@ -1,0 +1,65 @@
+/* SpecLab Coach: the same design system as speclabsetups.com. Created by Vznum. */
+@font-face { font-family: "Chakra Petch"; src: url("./fonts/chakra-petch-latin-600-normal.woff2"); font-weight: 600; }
+@font-face { font-family: "Chakra Petch"; src: url("./fonts/chakra-petch-latin-700-normal.woff2"); font-weight: 700; }
+@font-face { font-family: "Inter"; src: url("./fonts/inter-latin-400-normal.woff2"); font-weight: 400; }
+@font-face { font-family: "Inter"; src: url("./fonts/inter-latin-500-normal.woff2"); font-weight: 500; }
+@font-face { font-family: "Inter"; src: url("./fonts/inter-latin-600-normal.woff2"); font-weight: 600; }
+@font-face { font-family: "JetBrains Mono"; src: url("./fonts/jetbrains-mono-latin-500-normal.woff2"); font-weight: 500; }
+:root { --bg: #0B0E14; --panel: #121722; --panel-2: #172033; --edge: #1E2636; --edge-2: #2A3447; --text: #fff; --text-2: #94A3B8; --accent: #2563EB; --accent-hover: #1D4ED8; --cyan: #06B6D4; --green: #2EF2A0; --red: #FF4D5E;
+  --head: "Chakra Petch", sans-serif; --mono: "JetBrains Mono", monospace; }
+* { box-sizing: border-box; margin: 0; }
+html, body, #root { height: 100%; }
+body { background: var(--bg); color: var(--text); font: 400 14px/1.45 "Inter", "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; overflow: hidden; user-select: none; }
+button { font: inherit; color: inherit; cursor: pointer; }
+h1, h2, h3 { font-family: var(--head); font-weight: 700; }
+
+.app { display: grid; grid-template-rows: auto 1fr; height: 100%; }
+.top { display: flex; align-items: center; gap: 14px; padding: 10px 18px; border-bottom: 1px solid var(--edge); background: rgba(11,14,20,.9); }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand img { height: 34px; }
+.brand b { display: block; font: 700 17px/1 var(--head); letter-spacing: .04em; }
+.brand i { display: block; font: 600 10px/1.3 var(--head); font-style: normal; letter-spacing: .38em; color: var(--cyan); }
+.status { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border: 1px solid var(--edge-2); border-radius: 4px; font: 500 12px var(--mono); color: var(--text-2); }
+.status::before { content: ""; width: 8px; height: 8px; background: var(--text-2); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+.status.on { color: var(--green); } .status.on::before { background: var(--green); }
+.status.sim { color: #FACC15; } .status.sim::before { background: #FACC15; }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 14px; padding: 14px; min-height: 0; }
+.col { display: grid; gap: 14px; align-content: start; min-height: 0; overflow: auto; }
+.panel { background: var(--panel); border: 1px solid var(--edge); border-radius: 6px; padding: 14px; }
+.panel > h2 { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 13px; letter-spacing: .12em; text-transform: uppercase; color: var(--text-2); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { height: 36px; min-width: 40px; padding: 0 12px; background: var(--panel-2); border: 1px solid var(--edge-2); border-radius: 4px; font-weight: 600; transition: border-color .15s, background .15s; }
+.btn:hover { border-color: var(--cyan); }
+.btn.on { background: rgba(6,182,212,.14); border-color: var(--cyan); color: var(--cyan); }
+.btn.primary { background: var(--accent); border-color: var(--accent); }
+.btn.primary:hover { background: var(--accent-hover); }
+.btn.sm { height: 28px; min-width: 28px; padding: 0 8px; font-size: 12px; }
+select, input[type=range] { accent-color: var(--cyan); }
+select { height: 34px; padding: 0 10px; background: var(--bg); color: var(--text); border: 1px solid var(--edge-2); border-radius: 4px; font: inherit; max-width: 100%; }
+label.f { display: grid; gap: 4px; font: 500 11px var(--mono); color: var(--text-2); letter-spacing: .06em; text-transform: uppercase; }
+.seek { width: 100%; margin-top: 12px; }
+.time { font: 500 13px var(--mono); color: var(--text-2); }
+.keys { font: 500 11px/1.8 var(--mono); color: var(--text-2); }
+.keys b { color: var(--text); font-weight: 500; }
+
+.graph { position: relative; }
+.graph canvas { display: block; width: 100%; height: 260px; border: 1px solid var(--edge); border-radius: 4px; background: var(--bg); }
+.readouts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+.readouts div { padding: 8px 10px; background: var(--bg); border: 1px solid var(--edge); border-radius: 4px; }
+.readouts small { display: block; font: 500 10px var(--mono); color: var(--text-2); letter-spacing: .1em; text-transform: uppercase; }
+.readouts b { font: 700 22px/1.1 var(--head); }
+.big { position: fixed; inset: 0; z-index: 10; padding: 18px; background: var(--bg); display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
+.big canvas { height: 100%; }
+.big .graph { min-height: 0; } .big .graph canvas { height: 100%; }
+.swatches { display: flex; gap: 6px; }
+.sw { width: 26px; height: 26px; border: 2px solid var(--edge-2); border-radius: 4px; }
+.sw.on { border-color: #fff; }
+.hint { color: var(--text-2); font-size: 12px; }
+
+/* overlay */
+.overlay-body { background: transparent; }
+.overlay-body canvas.draw { position: fixed; inset: 0; width: 100vw; height: 100vh; }
+.overlay-body .ring { position: fixed; inset: 0; border: 3px solid var(--cyan); pointer-events: none; box-shadow: inset 0 0 40px rgba(6,182,212,.25); }
+.overlay-body .tag { position: fixed; top: 12px; left: 50%; translate: -50% 0; padding: 6px 14px; background: rgba(11,14,20,.9); border: 1px solid var(--cyan); border-radius: 4px; font: 600 12px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--cyan); }
+.overlay-body canvas.widget { position: fixed; left: 24px; bottom: 24px; border: 1px solid var(--edge-2); border-radius: 4px; }
