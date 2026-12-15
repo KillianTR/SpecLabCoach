@@ -61,6 +61,8 @@
         "from": "build/icon.png",
         "to": "icon.png"
       }
-    ]
+    ],
+    "npmRebuild": false,
+    "artifactName": "SpecLab-Coach-Setup-${version}.${ext}"
   }
 }
