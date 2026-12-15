@@ -113,7 +113,7 @@ export function Overlay() {
     <>
       <canvas ref={canvas} className="draw" style={{ cursor: drawing ? "crosshair" : "default" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onContextMenu={(e) => { e.preventDefault(); if (drawing) { shapes.current.pop(); redraw(); } }} />
       {settings.overlayGraph && <canvas ref={widget} className="widget" width={gw} height={gh} style={{ width: gw, height: gh }} />}
-      {drawing && <><div className="ring" /><div className="tag">Drawing · right click: undo · Esc: done</div></>}
+      {drawing && <><div className="ring" /><button type="button" className="exit" onClick={() => coach.setDrawing(false)}>Exit drawing<small>Esc</small></button></>}
     </>
   );
 }

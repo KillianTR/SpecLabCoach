@@ -78,7 +78,7 @@ body.hud-body { background: transparent; overflow: hidden; }
 .chip.you { background: var(--cyan); border-color: var(--cyan); color: #04121A; }
 .times { display: flex; gap: 14px; font: 500 14px var(--mono); }
 .hud-main { display: flex; gap: 10px; padding: 10px 12px; flex: 1; min-height: 0; }
-.pad { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; align-content: start; }
+.pad { display: grid; grid-template-columns: repeat(3, 44px); gap: 6px; align-content: center; align-self: center; }
 .hb { width: 44px; height: 44px; display: grid; place-items: center; background: var(--panel-2); border: 1px solid var(--edge-2); border-radius: 4px; color: #FACC15; }
 .hb:hover { border-color: var(--cyan); }
 .hb.on { background: rgba(6,182,212,.18); border-color: var(--cyan); color: var(--cyan); }
@@ -138,3 +138,7 @@ body.hud-body { background: transparent; overflow: hidden; }
 
 .linkbtn { background: none; border: 0; padding: 0; color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; font: inherit; cursor: pointer; }
 .linkbtn:hover { color: #fff; }
+
+.overlay-body .exit { position: fixed; top: 14px; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 10px; padding: 10px 22px; border: 0; cursor: pointer; background: linear-gradient(135deg, #06B6D4, #2563EB); color: #fff; font: 700 14px var(--head); letter-spacing: .14em; text-transform: uppercase; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); box-shadow: 0 0 24px rgba(6,182,212,.45); }
+.overlay-body .exit small { font: 600 10px var(--mono); letter-spacing: .08em; padding: 2px 6px; background: rgba(0,0,0,.35); border-radius: 3px; color: #FACC15; }
+.overlay-body .exit:hover { filter: brightness(1.15); }
