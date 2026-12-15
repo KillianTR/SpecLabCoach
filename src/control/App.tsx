@@ -58,7 +58,7 @@ export function App() {
             <li>Click rewind, fast forward or slow motion again to change the speed.</li>
           </ul>
         </section>
-        <div className="row" style={{ justifyContent: "space-between" }}><span className="hint">SpecLab Coach {coach.ui.version} · Created by SpecLab Setups</span><button className="btn" onClick={() => coach.ui.quit()}>Quit</button></div>
+        <div className="row" style={{ justifyContent: "space-between" }}><span className="hint">SpecLab Coach {coach.ui.version} · <button type="button" className="linkbtn" onClick={() => coach.ui.openSite()}>Created by SpecLab Setups</button></span><button className="btn" onClick={() => coach.ui.quit()}>Quit</button></div>
       </div>
     </div>
   );

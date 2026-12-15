@@ -32,6 +32,7 @@ const bridge: CoachBridge = {
     dragStart: () => ipcRenderer.send("ui:drag-start"),
     dragMove: (dx, dy) => ipcRenderer.send("ui:drag-move", dx, dy),
     showLauncher: () => ipcRenderer.send("ui:launcher"),
+    openSite: () => ipcRenderer.send("ui:open-site"),
     minimize: () => ipcRenderer.send("ui:minimize"),
     hideLauncher: () => ipcRenderer.send("ui:hide-launcher"),
     toggleHud: () => ipcRenderer.send("ui:toggle-hud"),

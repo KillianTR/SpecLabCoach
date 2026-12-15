@@ -1,7 +1,7 @@
 /* SpecLab Coach: the app's main process. Created by Vznum.
    Three windows: the HUD (the small coach window that stays over iRacing), a launcher with the settings,
    and a transparent layer over the whole screen for drawing. */
-import { app, BrowserWindow, globalShortcut, ipcMain, Menu, screen } from "electron";
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, screen, shell } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Engine } from "./iracing";
@@ -153,6 +153,7 @@ function registerIpc() {
   ipcMain.on("ui:drag-start", () => { if (hud) { const [x, y] = hud.getPosition(); dragFrom = { x, y }; } });
   ipcMain.on("ui:drag-move", (_e, dx: number, dy: number) => { hud?.setPosition(Math.round(dragFrom.x + dx), Math.round(dragFrom.y + dy)); });
   ipcMain.on("ui:launcher", showLauncher);
+  ipcMain.on("ui:open-site", () => { void shell.openExternal("https://speclabsetups.com"); });
   ipcMain.on("ui:minimize", () => launcher?.minimize());
   ipcMain.on("ui:hide-launcher", () => launcher?.hide());
   ipcMain.on("ui:toggle-hud", toggleHud);

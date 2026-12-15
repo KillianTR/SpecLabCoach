@@ -31,7 +31,7 @@ function browserBridge(): CoachBridge {
     getSettings: async () => current,
     setSettings: (s) => { current = { ...current, ...s }; settings.emit(current); send("settings", current); }, onSettings: settings.on,
     displays: async () => [{ index: 0, label: "Screen 1 (simulated)" }],
-    ui: { big: (on) => big.emit(on), onBig: big.on, extra: () => {}, resizeStart: () => {}, resizeMove: () => {}, resizeEnd: () => {}, dragStart: () => {}, dragMove: () => {}, showLauncher: () => {}, minimize: () => {}, hideLauncher: () => {}, toggleHud: () => {}, quit: () => {}, version: "dev" },
+    ui: { big: (on) => big.emit(on), onBig: big.on, extra: () => {}, resizeStart: () => {}, resizeMove: () => {}, resizeEnd: () => {}, dragStart: () => {}, dragMove: () => {}, showLauncher: () => {}, openSite: () => { window.open("https://speclabsetups.com", "_blank"); }, minimize: () => {}, hideLauncher: () => {}, toggleHud: () => {}, quit: () => {}, version: "dev" },
   };
 }
 

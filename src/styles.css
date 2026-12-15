@@ -135,3 +135,6 @@ body.hud-body { background: transparent; overflow: hidden; }
 ::-webkit-scrollbar-track { background: transparent; }
 ::-webkit-scrollbar-thumb { background: var(--edge-2); border-radius: 5px; border: 2px solid var(--bg); }
 ::-webkit-scrollbar-thumb:hover { background: var(--cyan); }
+
+.linkbtn { background: none; border: 0; padding: 0; color: var(--cyan); text-decoration: underline; text-underline-offset: 3px; font: inherit; cursor: pointer; }
+.linkbtn:hover { color: #fff; }

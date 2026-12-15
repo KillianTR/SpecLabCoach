@@ -90,6 +90,7 @@ export interface CoachBridge {
     dragStart: () => void;
     dragMove: (dx: number, dy: number) => void;
     showLauncher: () => void;
+    openSite: () => void;                     // opens speclabsetups.com in the browser
     minimize: () => void;                     // launcher only
     hideLauncher: () => void;
     toggleHud: () => void;
