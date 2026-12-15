@@ -186,6 +186,11 @@ function handleArgs(argv: string[]) {
   if (argv.includes("--maximize")) setBig(!big);
   if (argv.includes("--toggle")) toggleHud();
   if (argv.includes("--exit")) quit();
+  // opened again from the taskbar or the shortcut with no option: bring everything back
+  if (!argv.some((a) => ["--settings", "--maximize", "--toggle", "--exit"].includes(a))) {
+    if (!hud || hud.isDestroyed()) createHud(); else if (!hud.isVisible()) hud.show();
+    showLauncher();
+  }
 }
 
 if (!app.requestSingleInstanceLock()) { app.quit(); } else {
