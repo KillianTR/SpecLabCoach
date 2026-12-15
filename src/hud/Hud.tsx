@@ -34,14 +34,22 @@ export function Hud() {
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const send = (c: Command) => coach.command(c);
+  const latest = useRef(state);
+  latest.current = state;
+  const cycling = useRef(false);
 
   useEffect(() => coach.ui.onBig(setBig), []);
   useEffect(() => { const id = setInterval(() => setLive(last.current), 100); return () => clearInterval(id); }, [last]);
   // the window grows or shrinks with its content (the drawing tools)
   useLayoutEffect(() => {
     const el = root.current; if (!el) return;
-    const ro = new ResizeObserver(() => { if (!big) coach.ui.fit(Math.ceil(el.getBoundingClientRect().height)); });
-    ro.observe(el); return () => ro.disconnect();
+    let sent = 0, timer: ReturnType<typeof setTimeout> | undefined;
+    // the window only follows a real change of height (not every pixel), so it never shakes
+    const ro = new ResizeObserver(() => {
+      clearTimeout(timer);
+      timer = setTimeout(() => { const h = Math.ceil(el.getBoundingClientRect().height); if (!big && Math.abs(h - sent) > 3) { sent = h; coach.ui.fit(h); } }, 120);
+    });
+    ro.observe(el); return () => { ro.disconnect(); clearTimeout(timer); };
   }, [big]);
 
   if (!state) return <div className="hud"><div className="hud-top"><b>…</b></div></div>;
@@ -60,6 +68,19 @@ export function Hud() {
   const rewind = () => send({ type: "speed", speed: BACK.includes(state.speed) ? next(BACK, state.speed) : -1 });
   const slowMo = () => send({ type: "speed", speed: state.slowMotion && SLOW.includes(state.speed) ? next(SLOW, state.speed) : 2, slow: true });
   const step = <T,>(list: T[], now: T, by: number) => list[(list.indexOf(now) + by + list.length) % list.length];
+  // Some views are not allowed in every session: if iRacing does not take one, the next is tried
+  const cycleView = async (dir: number) => {
+    if (cycling.current || !views.length) return;
+    cycling.current = true;
+    let at = latest.current?.camGroup ?? state.camGroup;
+    for (let i = 0; i < views.length; i++) {
+      at = step(views, at, dir);
+      send({ type: "camera", group: at });
+      await new Promise((r) => setTimeout(r, 400));
+      if (latest.current?.camGroup === at) break;
+    }
+    cycling.current = false;
+  };
   const cars = state.drivers.map((d) => d.carIdx), views = state.cameras.map((c) => c.num);
 
   const down = (e: React.PointerEvent) => {
@@ -110,7 +131,7 @@ export function Hud() {
 
       <div className="hud-foot">
         <span className="nav"><button type="button" className="mini" aria-label="Previous car" onClick={() => cars.length && send({ type: "camera", carIdx: step(cars, state.camCarIdx, -1) })}><Icon d={I.prev} size={14} /></button><span>CAR</span><button type="button" className="mini" aria-label="Next car" onClick={() => cars.length && send({ type: "camera", carIdx: step(cars, state.camCarIdx, 1) })}><Icon d={I.next} size={14} /></button></span>
-        <span className="nav"><button type="button" className="mini" aria-label="Previous camera" onClick={() => views.length && send({ type: "camera", group: step(views, state.camGroup, -1) })}><Icon d={I.prev} size={14} /></button><span>{camera ? camera.name.toUpperCase() : "VIEW"}</span><button type="button" className="mini" aria-label="Next camera" onClick={() => views.length && send({ type: "camera", group: step(views, state.camGroup, 1) })}><Icon d={I.next} size={14} /></button></span>
+        <span className="nav"><button type="button" className="mini" aria-label="Previous camera" onClick={() => void cycleView(-1)}><Icon d={I.prev} size={14} /></button><span>{camera ? camera.name.toUpperCase() : "VIEW"}</span><button type="button" className="mini" aria-label="Next camera" onClick={() => void cycleView(1)}><Icon d={I.next} size={14} /></button></span>
         <button type="button" className="mini txt" onClick={() => send({ type: "jump", to: "prevIncident" })}>◂ INCIDENT</button>
         <button type="button" className="mini txt" onClick={() => send({ type: "jump", to: "nextIncident" })}>INCIDENT ▸</button>
         <span className="speedtag">{speedLabel}</span>

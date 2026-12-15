@@ -40,7 +40,7 @@ function createHud() {
     resizable: false, minimizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: true, title: "SpecLab Coach", icon: ICON, show: false,
     webPreferences: web,
   });
-  hud.setAlwaysOnTop(true, "screen-saver");
+  hud.setAlwaysOnTop(true, "screen-saver", 2);   // above the drawing layer
   void page(hud, "hud");
   hud.once("ready-to-show", () => hud?.show());
   // right click anywhere on the window: the options live here, not in a title bar
@@ -94,8 +94,8 @@ function createOverlay() {
     ...overlayBounds(), transparent: true, frame: false, resizable: false, movable: false, skipTaskbar: true, hasShadow: false,
     alwaysOnTop: true, focusable: false, show: false, backgroundColor: "#00000000", webPreferences: web,
   });
-  overlay.setAlwaysOnTop(true, "screen-saver");
-  overlay.setIgnoreMouseEvents(true, { forward: true });   // clicks go to iRacing until drawing is on
+  overlay.setAlwaysOnTop(true, "screen-saver", 1);
+  overlay.setIgnoreMouseEvents(true);   // clicks go to iRacing until drawing is on
   void page(overlay, "overlay");
   overlay.once("ready-to-show", () => overlay?.showInactive());
   overlay.on("closed", () => { overlay = null; });
@@ -104,7 +104,7 @@ function createOverlay() {
 function setDrawing(on: boolean) {
   drawing = on;
   if (overlay && !overlay.isDestroyed()) {
-    overlay.setIgnoreMouseEvents(!on, { forward: true });
+    overlay.setIgnoreMouseEvents(!on);
     overlay.setFocusable(on);
     if (on) overlay.focus();
   }
