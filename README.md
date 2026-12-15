@@ -1,6 +1,6 @@
 # SpecLab Coach
 
-Internal tool for SpecLab coaches. It controls the iRacing replay, shows live inputs and lets the coach draw over the game. Windows only. Created by Vznum.
+Internal tool for SpecLab coaches. It controls the iRacing replay, shows live inputs and lets the coach draw over the game. Windows only. Created by SpecLab Setups.
 
 ## Features (0.2.0)
 - The coach window is a small overlay (like a game HUD): no minimize or maximize buttons. Drag it by the top bar, right click on it or on the taskbar icon for the options (maximize graph, settings, hide, quit).

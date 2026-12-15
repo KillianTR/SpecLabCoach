@@ -10,13 +10,14 @@ import { DEFAULT_SETTINGS, type AppSettings, type Command, type DrawSettings } f
 const RENDERER = join(__dirname, "../../dist-renderer");
 const ICON = app.isPackaged ? join(process.resourcesPath, "icon.png") : join(__dirname, "../../build/icon.png");
 const DEV = process.env.VITE_DEV_URL;
-const HUD_W = 660, HUD_W_BIG = 1040, HUD_H_BIG = 600, HUD_H = 330;
+const BIG = { w: 1040, h: 600 }, MIN = { w: 560, h: 300 }, MAX = { w: 1700, h: 950 };
 
 let hud: BrowserWindow | null = null;
 let launcher: BrowserWindow | null = null;
 let overlay: BrowserWindow | null = null;
 let engine: Engine | null = null;
 let drawing = false, big = false, quitting = false;
+let base = { w: 660, h: 330 }, saved = { w: 660, h: 330 }, extra = 0, resizeFrom = { w: 0, h: 0 };
 let settings: AppSettings = { ...DEFAULT_SETTINGS };
 let dragFrom = { x: 0, y: 0 };
 const settingsFile = () => join(app.getPath("userData"), "settings.json");
@@ -33,10 +34,11 @@ const all = (channel: string, ...args: unknown[]) => { for (const w of wins()) w
 const web = { preload: join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false };
 
 function createHud() {
+  base = { w: settings.hudW, h: settings.hudH }; saved = { ...base };
   const area = screen.getPrimaryDisplay().workArea;
   const x = settings.hudX >= 0 ? settings.hudX : area.x + 40, y = settings.hudY >= 0 ? settings.hudY : area.y + 40;
   hud = new BrowserWindow({
-    x, y, width: HUD_W, height: HUD_H, useContentSize: true, frame: false, transparent: true, backgroundColor: "#00000000", hasShadow: false,
+    x, y, width: base.w, height: base.h + extra, useContentSize: true, frame: false, transparent: true, backgroundColor: "#00000000", hasShadow: false,
     resizable: false, minimizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: true, title: "SpecLab Coach", icon: ICON, show: false,
     webPreferences: web,
   });
@@ -49,10 +51,13 @@ function createHud() {
   hud.on("closed", () => { hud = null; });
 }
 
+const applySize = () => { if (hud && !hud.isDestroyed()) hud.setContentSize(Math.round(base.w), Math.round(base.h + extra)); };
+
 function setBig(on: boolean) {
+  if (on === big) return;
   big = on;
-  if (!hud || hud.isDestroyed()) return;
-  hud.setContentSize(on ? HUD_W_BIG : HUD_W, on ? HUD_H_BIG : HUD_H);
+  if (on) { saved = { ...base }; base = { ...BIG }; } else base = { ...saved };
+  applySize();
   all("ui:big", on);
 }
 
@@ -71,7 +76,7 @@ function hudMenu() {
 function showLauncher() {
   if (launcher && !launcher.isDestroyed()) { launcher.show(); launcher.focus(); return; }
   launcher = new BrowserWindow({
-    width: 560, height: 760, resizable: false, maximizable: false, backgroundColor: "#0B0E14", title: "SpecLab Coach", autoHideMenuBar: true, icon: ICON,
+    width: 560, height: 760, frame: false, resizable: false, maximizable: false, fullscreenable: false, backgroundColor: "#0B0E14", title: "SpecLab Coach", icon: ICON,
     webPreferences: web,
   });
   launcher.setMenu(null);
@@ -137,11 +142,19 @@ function registerIpc() {
   });
   ipcMain.handle("displays", () => screen.getAllDisplays().map((d, i) => ({ index: i, label: `Screen ${i + 1} (${d.bounds.width}x${d.bounds.height})${d.id === screen.getPrimaryDisplay().id ? " - main" : ""}` })));
   ipcMain.on("ui:big", (_e, on: boolean) => setBig(on));
-  // the window follows the height of its content (the drawing tools open and close)
-  ipcMain.on("ui:fit", (_e, h: number) => { if (hud && !hud.isDestroyed() && !big && h > 100 && h < 900) hud.setContentSize(HUD_W, Math.round(h)); });
+  // the drawing tools add height; the corner handle changes the size (the graph follows the window)
+  ipcMain.on("ui:extra", (_e, h: number) => { extra = Math.max(0, Math.min(200, Number(h) || 0)); applySize(); });
+  ipcMain.on("ui:resize-start", () => { resizeFrom = { ...base }; });
+  ipcMain.on("ui:resize-move", (_e, dx: number, dy: number) => {
+    base = { w: Math.max(MIN.w, Math.min(MAX.w, resizeFrom.w + dx)), h: Math.max(MIN.h, Math.min(MAX.h, resizeFrom.h + dy)) };
+    applySize();
+  });
+  ipcMain.on("ui:resize-end", () => { if (!big) { saved = { ...base }; settings = { ...settings, hudW: Math.round(base.w), hudH: Math.round(base.h) }; saveSettings(); } });
   ipcMain.on("ui:drag-start", () => { if (hud) { const [x, y] = hud.getPosition(); dragFrom = { x, y }; } });
   ipcMain.on("ui:drag-move", (_e, dx: number, dy: number) => { hud?.setPosition(Math.round(dragFrom.x + dx), Math.round(dragFrom.y + dy)); });
   ipcMain.on("ui:launcher", showLauncher);
+  ipcMain.on("ui:minimize", () => launcher?.minimize());
+  ipcMain.on("ui:hide-launcher", () => launcher?.hide());
   ipcMain.on("ui:toggle-hud", toggleHud);
   ipcMain.on("ui:quit", quit);
   ipcMain.on("ui:version", (e) => { e.returnValue = app.getVersion(); });

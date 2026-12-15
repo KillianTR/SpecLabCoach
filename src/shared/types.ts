@@ -53,11 +53,14 @@ export interface AppSettings {
   units: "kmh" | "mph";
   overlayGraph: boolean;    // show the inputs graph over the game
   overlayGraphSize: "s" | "m" | "l";
+  graphAuto: boolean;       // the graph shows more or fewer seconds as the window grows or shrinks
+  hudW: number;             // size of the coach window
+  hudH: number;
   hudX: number;             // where the coach window was left (-1 = default place)
   hudY: number;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { display: 0, windowSeconds: 12, units: "kmh", overlayGraph: false, overlayGraphSize: "m", hudX: -1, hudY: -1 };
+export const DEFAULT_SETTINGS: AppSettings = { display: 0, windowSeconds: 12, units: "kmh", overlayGraph: false, overlayGraphSize: "m", graphAuto: true, hudW: 660, hudH: 330, hudX: -1, hudY: -1 };
 
 /** What the preload script gives the windows (window.coach) */
 export interface CoachBridge {
@@ -80,10 +83,15 @@ export interface CoachBridge {
   ui: {
     big: (on: boolean) => void;               // the big graph view
     onBig: (cb: (on: boolean) => void) => () => void;
-    fit: (height: number) => void;            // the HUD asks for the height its content needs
+    extra: (height: number) => void;          // extra height the window needs (the drawing tools)
+    resizeStart: () => void;                  // the corner handle
+    resizeMove: (dx: number, dy: number) => void;
+    resizeEnd: () => void;
     dragStart: () => void;
     dragMove: (dx: number, dy: number) => void;
     showLauncher: () => void;
+    minimize: () => void;                     // launcher only
+    hideLauncher: () => void;
     toggleHud: () => void;
     quit: () => void;
     version: string;

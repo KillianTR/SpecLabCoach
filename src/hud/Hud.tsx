@@ -27,11 +27,10 @@ const I = {
 export function Hud() {
   const state = useCoachState();
   const [settings] = useSettings();
-  const { frames, last } = useFrames(settings.windowSeconds);
+  const { frames, last } = useFrames(settings.graphAuto ? 40 : settings.windowSeconds);
   const [drawing, tool, setTool] = useDrawing();
   const [big, setBig] = useState(false);
   const [live, setLive] = useState(last.current);
-  const root = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const send = (c: Command) => coach.command(c);
   const latest = useRef(state);
@@ -40,17 +39,12 @@ export function Hud() {
 
   useEffect(() => coach.ui.onBig(setBig), []);
   useEffect(() => { const id = setInterval(() => setLive(last.current), 100); return () => clearInterval(id); }, [last]);
-  // the window grows or shrinks with its content (the drawing tools)
-  useLayoutEffect(() => {
-    const el = root.current; if (!el) return;
-    let sent = 0, timer: ReturnType<typeof setTimeout> | undefined;
-    // the window only follows a real change of height (not every pixel), so it never shakes
-    const ro = new ResizeObserver(() => {
-      clearTimeout(timer);
-      timer = setTimeout(() => { const h = Math.ceil(el.getBoundingClientRect().height); if (!big && Math.abs(h - sent) > 3) { sent = h; coach.ui.fit(h); } }, 120);
-    });
-    ro.observe(el); return () => { ro.disconnect(); clearTimeout(timer); };
-  }, [big]);
+  // the drawing tools take some height below: the window makes room for them
+  useEffect(() => { coach.ui.extra(drawing ? 46 : 0); }, [drawing]);
+  const sizing = useRef<{ x: number; y: number } | null>(null);
+  const grabDown = (e: React.PointerEvent) => { (e.currentTarget as Element).setPointerCapture(e.pointerId); sizing.current = { x: e.screenX, y: e.screenY }; coach.ui.resizeStart(); e.stopPropagation(); };
+  const grabMove = (e: React.PointerEvent) => { if (sizing.current) coach.ui.resizeMove(e.screenX - sizing.current.x, e.screenY - sizing.current.y); };
+  const grabUp = () => { if (sizing.current) { sizing.current = null; coach.ui.resizeEnd(); } };
 
   if (!state) return <div className="hud"><div className="hud-top"><b>…</b></div></div>;
   const own = state.camCarIdx === state.playerCarIdx;
@@ -94,7 +88,7 @@ export function Hud() {
   const btn = (title: string, icon: string, onClick: () => void, on = false) => <button type="button" className={"hb" + (on ? " on" : "")} title={title} aria-label={title} onClick={onClick}><Icon d={icon} /></button>;
 
   return (
-    <div className={"hud" + (big ? " big" : "")} ref={root}>
+    <div className={"hud" + (big ? " big" : "")}>
       <div className="hud-top" onPointerDown={down} onPointerMove={move} onPointerUp={up} onDoubleClick={() => coach.ui.big(!big)}>
         <img src={markUrl} alt="" />
         <div className="lapbox"><small>LAP</small><b>{state.lap > 0 ? state.lap : "-"}</b></div>
@@ -122,7 +116,7 @@ export function Hud() {
           <div className="gear"><b>{gear}</b><span>{speed}</span><small>{kmh ? "KM/H" : "MPH"}</small></div>
         </div>
         <div className="gwrap">
-          <Graph frames={frames} seconds={settings.windowSeconds} />
+          <Graph frames={frames} seconds={settings.graphAuto ? 0 : settings.windowSeconds} />
           {!pedals && <em>Pedals: only your own car</em>}
         </div>
       </div>
@@ -147,6 +141,7 @@ export function Hud() {
           <button type="button" className="mini txt on" onClick={() => coach.setDrawing(false)}>Done</button>
         </div>
       )}
+      <div className="grip" title="Drag to resize" onPointerDown={grabDown} onPointerMove={grabMove} onPointerUp={grabUp} />
     </div>
   );
 }
