@@ -1,7 +1,7 @@
 {
   "name": "speclab-coach",
   "productName": "SpecLab Coach",
-  "version": "0.2.8",
+  "version": "0.2.9",
   "description": "Coaching tool for iRacing: replay control, live telemetry and on-screen drawing. Created by SpecLab Setups.",
   "private": true,
   "main": "dist-electron/electron/main.js",

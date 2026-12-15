@@ -1,7 +1,7 @@
 /* SpecLab Coach: the app's main process. Created by Vznum.
    Three windows: the HUD (the small coach window that stays over iRacing), a launcher with the settings,
    and a transparent layer over the whole screen for drawing. */
-import { app, BrowserWindow, globalShortcut, ipcMain, Menu, screen, shell } from "electron";
+import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, shell } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Engine } from "./iracing";
@@ -192,6 +192,9 @@ function handleArgs(argv: string[]) {
     showLauncher();
   }
 }
+
+// a startup error is shown instead of the program closing without a word
+process.on("uncaughtException", (e) => { try { dialog.showErrorBox("SpecLab Coach", String(e && (e as Error).stack || e)); } catch { /* nothing else to do */ } });
 
 if (!app.requestSingleInstanceLock()) { app.quit(); } else {
   app.on("second-instance", (_e, argv) => handleArgs(argv));
