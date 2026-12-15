@@ -48,6 +48,7 @@ export function App() {
             <li>Run iRacing in borderless or windowed mode so this window can stay on top.</li>
             <li>The pedals are only available for the car being driven. In another driver's replay iRacing sends only some data.</li>
             <li>While drawing is on, the mouse draws over the game. Turn it off (Ctrl+Shift+D) to click in iRacing again.</li>
+            <li>While drawing: right click undoes the last line, Esc closes the drawing and Clear removes everything.</li>
             <li>Double click the top bar to maximize the graph and again to go back.</li>
             <li>Click rewind, fast forward or slow motion again to change the speed.</li>
           </ul>

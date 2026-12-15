@@ -144,6 +144,7 @@ export function Hud() {
           <input type="range" min={2} max={18} value={tool.width} aria-label="Thickness" onChange={(e) => setTool({ width: Number(e.target.value) })} />
           <button type="button" className="mini txt" onClick={() => coach.drawAction("undo")}>Undo</button>
           <button type="button" className="mini txt" onClick={() => coach.drawAction("clear")}>Clear</button>
+          <button type="button" className="mini txt on" onClick={() => coach.setDrawing(false)}>Done</button>
         </div>
       )}
     </div>

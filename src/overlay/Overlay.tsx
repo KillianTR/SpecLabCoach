@@ -57,8 +57,14 @@ export function Overlay() {
       coach.onSettings(setSettings),
       coach.onFrame((f) => { const l = frames.current; l.push(f); const cut = f.t - 40000; while (l.length && l[0].t < cut) l.shift(); }),
     ];
+    // while drawing the layer has the keyboard: Esc closes the drawing, Ctrl+Z goes back
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") coach.setDrawing(false);
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { shapes.current.pop(); redraw(); }
+    };
+    window.addEventListener("keydown", key);
     void coach.getSettings().then(setSettings);
-    return () => { window.removeEventListener("resize", resize); offs.forEach((o) => o()); };
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("resize", resize); offs.forEach((o) => o()); };
   }, []);
 
   // the inputs graph over the game
@@ -91,9 +97,9 @@ export function Overlay() {
   const [gw, gh] = SIZES[settings.overlayGraphSize];
   return (
     <>
-      <canvas ref={canvas} className="draw" style={{ cursor: drawing ? "crosshair" : "default" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} />
+      <canvas ref={canvas} className="draw" style={{ cursor: drawing ? "crosshair" : "default" }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onContextMenu={(e) => { e.preventDefault(); if (drawing) { shapes.current.pop(); redraw(); } }} />
       {settings.overlayGraph && <canvas ref={widget} className="widget" width={gw} height={gh} style={{ width: gw, height: gh }} />}
-      {drawing && <><div className="ring" /><div className="tag">Drawing · Ctrl+Shift+D to stop</div></>}
+      {drawing && <><div className="ring" /><div className="tag">Drawing · right click: undo · Esc: done</div></>}
     </>
   );
 }
