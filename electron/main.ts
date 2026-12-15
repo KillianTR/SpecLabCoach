@@ -48,7 +48,16 @@ function createHud() {
   // right click anywhere on the window: the options live here, not in a title bar
   hud.webContents.on("context-menu", () => hudMenu().popup({ window: hud! }));
   hud.on("moved", () => { if (!hud) return; const [px, py] = hud.getPosition(); settings = { ...settings, hudX: px, hudY: py }; saveSettings(); });
+  hud.on("move", sendHudRect); hud.on("resize", sendHudRect); hud.on("show", sendHudRect); hud.on("hide", sendHudRect);
   hud.on("closed", () => { hud = null; });
+}
+
+// Where the coach window is, as the drawing layer sees it: over it the mouse goes to the coach window, not to the drawing
+function sendHudRect() {
+  if (!overlay || overlay.isDestroyed()) return;
+  if (!hud || hud.isDestroyed() || !hud.isVisible()) return overlay.webContents.send("hud-rect", null);
+  const h = hud.getBounds(), o = overlay.getBounds();
+  overlay.webContents.send("hud-rect", { x: h.x - o.x, y: h.y - o.y, w: h.width, h: h.height });
 }
 
 const applySize = () => { if (hud && !hud.isDestroyed()) hud.setContentSize(Math.round(base.w), Math.round(base.h + extra)); };
@@ -111,7 +120,7 @@ function setDrawing(on: boolean) {
   if (overlay && !overlay.isDestroyed()) {
     overlay.setIgnoreMouseEvents(!on);
     overlay.setFocusable(on);
-    if (on) overlay.focus();
+    if (on) { overlay.focus(); sendHudRect(); hud?.moveTop(); }   // the coach window stays above the drawing
   }
   all("drawing", on);
 }
@@ -143,6 +152,7 @@ function registerIpc() {
   ipcMain.handle("displays", () => screen.getAllDisplays().map((d, i) => ({ index: i, label: `Screen ${i + 1} (${d.bounds.width}x${d.bounds.height})${d.id === screen.getPrimaryDisplay().id ? " - main" : ""}` })));
   ipcMain.on("ui:big", (_e, on: boolean) => setBig(on));
   // the drawing tools add height; the corner handle changes the size (the graph follows the window)
+  ipcMain.on("overlay:ignore", (_e, ignore: boolean) => { if (overlay && !overlay.isDestroyed() && drawing) overlay.setIgnoreMouseEvents(ignore, { forward: true }); });
   ipcMain.on("ui:extra", (_e, h: number) => { extra = Math.max(0, Math.min(200, Number(h) || 0)); applySize(); });
   ipcMain.on("ui:resize-start", () => { resizeFrom = { ...base }; });
   ipcMain.on("ui:resize-move", (_e, dx: number, dy: number) => {

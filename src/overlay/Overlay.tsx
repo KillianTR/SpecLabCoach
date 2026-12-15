@@ -36,6 +36,11 @@ export function Overlay() {
   const current = useRef<Shape | null>(null);
   const tool = useRef<DrawSettings>({ tool: "pen", color: "#FACC15", width: 6 });
   const [drawing, setDrawing] = useState(false);
+  const drawingRef = useRef(false);
+  const hudRect = useRef<{ x: number; y: number; w: number; h: number } | null>(null);
+  const passing = useRef(false);
+  drawingRef.current = drawing;
+  useEffect(() => { passing.current = false; }, [drawing]);
   const [settings, setSettings] = useState<AppSettings>(DEFAULT_SETTINGS);
   const frames = useRef<Frame[]>([]);
   const widget = useRef<HTMLCanvasElement>(null);
@@ -63,8 +68,17 @@ export function Overlay() {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { shapes.current.pop(); redraw(); }
     };
     window.addEventListener("keydown", key);
+    // over the coach window the mouse belongs to it: the drawing layer lets it through
+    const near = (e: MouseEvent) => {
+      if (!drawingRef.current || current.current) return;
+      const r = hudRect.current;
+      const inside = !!r && e.clientX >= r.x && e.clientX <= r.x + r.w && e.clientY >= r.y && e.clientY <= r.y + r.h;
+      if (inside !== passing.current) { passing.current = inside; coach.ui.overlayIgnore(inside); }
+    };
+    window.addEventListener("mousemove", near);
+    const offRect = coach.ui.onHudRect((r) => { hudRect.current = r; });
     void coach.getSettings().then(setSettings);
-    return () => { window.removeEventListener("keydown", key); window.removeEventListener("resize", resize); offs.forEach((o) => o()); };
+    return () => { window.removeEventListener("keydown", key); window.removeEventListener("mousemove", near); offRect(); window.removeEventListener("resize", resize); offs.forEach((o) => o()); };
   }, []);
 
   // the inputs graph over the game

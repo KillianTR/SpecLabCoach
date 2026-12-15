@@ -90,6 +90,8 @@ export interface CoachBridge {
     dragStart: () => void;
     dragMove: (dx: number, dy: number) => void;
     showLauncher: () => void;
+    onHudRect: (cb: (r: { x: number; y: number; w: number; h: number } | null) => void) => () => void;   // where the coach window is, in the drawing layer
+    overlayIgnore: (ignore: boolean) => void; // the drawing layer lets the mouse through (over the coach window)
     openSite: () => void;                     // opens speclabsetups.com in the browser
     minimize: () => void;                     // launcher only
     hideLauncher: () => void;
