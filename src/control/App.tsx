@@ -34,9 +34,6 @@ export function App() {
             <label className="f">Screen for drawing
               <select value={settings.display} onChange={(e) => setSettings({ display: Number(e.target.value) })}>{screens.map((s) => <option key={s.index} value={s.index}>{s.label}</option>)}</select>
             </label>
-            <label className="f">Graph length
-              <select value={settings.graphAuto ? "auto" : settings.windowSeconds} onChange={(e) => e.target.value === "auto" ? setSettings({ graphAuto: true }) : setSettings({ graphAuto: false, windowSeconds: Number(e.target.value) })}><option value="auto">Auto (follows the window size)</option>{[6, 12, 20, 30].map((n) => <option key={n} value={n}>{n} seconds</option>)}</select>
-            </label>
             <label className="f">Units
               <select value={settings.units} onChange={(e) => setSettings({ units: e.target.value as "kmh" | "mph" })}><option value="kmh">km/h</option><option value="mph">mph</option></select>
             </label>

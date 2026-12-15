@@ -29,7 +29,7 @@ const I = {
 export function Hud() {
   const state = useCoachState();
   const [settings] = useSettings();
-  const { frames, last } = useFrames(settings.graphAuto ? 40 : settings.windowSeconds);
+  const { frames, last } = useFrames(40);
   const [drawing, tool, setTool] = useDrawing();
   const [big, setBig] = useState(false);
   const [live, setLive] = useState(last.current);
@@ -119,7 +119,7 @@ export function Hud() {
           <div className="gear"><b>{gear}</b><span>{speed}</span><small>{kmh ? "KM/H" : "MPH"}</small></div>
         </div>
         <div className="gwrap">
-          <Graph frames={frames} seconds={settings.graphAuto ? 0 : settings.windowSeconds} />
+          <Graph frames={frames} seconds={0} />
           {!pedals && <em>Pedals: only your own car</em>}
         </div>
       </div>
