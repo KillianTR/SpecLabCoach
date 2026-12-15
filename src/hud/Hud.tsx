@@ -8,6 +8,8 @@ import { useCoachState, useDrawing, useFrames, useSettings } from "../control/ho
 
 const FWD = [1, 2, 4, 8, 16], BACK = [-1, -2, -4, -8], SLOW = [2, 4, 8];
 const COLORS = ["#FACC15", "#FFFFFF", "#06B6D4", "#2563EB", "#FF4D5E", "#2EF2A0"];
+// The only camera views the coaches use, in the order they rotate
+const VIEWS = ["nose", "chase", "far chase", "cockpit"];
 const TOOLS: [Tool, string][] = [["pen", "Pen"], ["line", "Line"], ["arrow", "Arrow"], ["circle", "Circle"], ["rect", "Box"]];
 
 const lapTime = (s: number) => (s > 0 ? `${Math.floor(s / 60)}:${(s % 60).toFixed(3).padStart(6, "0")}` : "--:--.---");
@@ -67,6 +69,7 @@ export function Hud() {
     if (cycling.current || !views.length) return;
     cycling.current = true;
     let at = latest.current?.camGroup ?? state.camGroup;
+    if (!views.includes(at)) at = dir > 0 ? views[views.length - 1] : views[0];
     for (let i = 0; i < views.length; i++) {
       at = step(views, at, dir);
       send({ type: "camera", group: at });
@@ -75,7 +78,7 @@ export function Hud() {
     }
     cycling.current = false;
   };
-  const cars = state.drivers.map((d) => d.carIdx), views = state.cameras.map((c) => c.num);
+  const cars = state.drivers.map((d) => d.carIdx), views = VIEWS.map((n) => state.cameras.find((c) => c.name.trim().toLowerCase() === n)?.num).filter((n): n is number => n !== undefined);
 
   const down = (e: React.PointerEvent) => {
     if ((e.target as Element).closest("button")) return;
