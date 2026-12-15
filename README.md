@@ -2,7 +2,11 @@
 
 Internal tool for SpecLab coaches. It controls the iRacing replay, shows live inputs and lets the coach draw over the game. Windows only. Created by Vznum.
 
-## Features
+## Features (0.2.0)
+- The coach window is a small overlay (like a game HUD): no minimize or maximize buttons. Drag it by the top bar, right click on it or on the taskbar icon for the options (maximize graph, settings, hide, quit).
+- A launcher with the settings, shortcuts and tips. The SpecLab logo is the app icon.
+- Lap number, last and best lap, and who is being followed (YOU or the driver).
+
 - Replay: play/pause, rewind, fast forward, slow motion, frame step, previous/next lap and incident, seek bar.
 - Camera: choose the car and the camera view.
 - Telemetry: throttle, brake and steering graph, maximizable, optional copy over the game.

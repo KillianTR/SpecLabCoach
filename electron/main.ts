@@ -1,18 +1,24 @@
 /* SpecLab Coach: the app's main process. Created by Vznum.
-   Two windows: a control window for the coach, and a transparent overlay on top of iRacing for drawing. */
-import { app, BrowserWindow, globalShortcut, ipcMain, screen } from "electron";
+   Three windows: the HUD (the small coach window that stays over iRacing), a launcher with the settings,
+   and a transparent layer over the whole screen for drawing. */
+import { app, BrowserWindow, globalShortcut, ipcMain, Menu, screen } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Engine } from "./iracing";
 import { DEFAULT_SETTINGS, type AppSettings, type Command, type DrawSettings } from "../src/shared/types";
 
 const RENDERER = join(__dirname, "../../dist-renderer");
+const ICON = app.isPackaged ? join(process.resourcesPath, "icon.png") : join(__dirname, "../../build/icon.png");
 const DEV = process.env.VITE_DEV_URL;
-let control: BrowserWindow | null = null;
+const HUD_W = 660, HUD_W_BIG = 1040, HUD_H_BIG = 600, HUD_H = 330;
+
+let hud: BrowserWindow | null = null;
+let launcher: BrowserWindow | null = null;
 let overlay: BrowserWindow | null = null;
 let engine: Engine | null = null;
-let drawing = false;
+let drawing = false, big = false, quitting = false;
 let settings: AppSettings = { ...DEFAULT_SETTINGS };
+let dragFrom = { x: 0, y: 0 };
 const settingsFile = () => join(app.getPath("userData"), "settings.json");
 
 function loadSettings() {
@@ -20,28 +26,73 @@ function loadSettings() {
 }
 function saveSettings() { try { writeFileSync(settingsFile(), JSON.stringify(settings)); } catch { /* not important */ } }
 
-const page = (win: BrowserWindow, name: "index" | "overlay") => (DEV ? win.loadURL(`${DEV}/${name}.html`) : win.loadFile(join(RENDERER, `${name}.html`)));
-const both = (channel: string, value: unknown) => { for (const w of [control, overlay]) if (w && !w.isDestroyed()) w.webContents.send(channel, value); };
+type Page = "index" | "hud" | "overlay";
+const page = (win: BrowserWindow, name: Page) => (DEV ? win.loadURL(`${DEV}/${name}.html`) : win.loadFile(join(RENDERER, `${name}.html`)));
+const wins = () => [hud, launcher, overlay].filter((w): w is BrowserWindow => !!w && !w.isDestroyed());
+const all = (channel: string, ...args: unknown[]) => { for (const w of wins()) w.webContents.send(channel, ...args); };
+const web = { preload: join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false };
 
-function createControl() {
-  control = new BrowserWindow({
-    width: 1180, height: 800, minWidth: 900, minHeight: 640, backgroundColor: "#0B0E14", title: "SpecLab Coach", autoHideMenuBar: true,
-    webPreferences: { preload: join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
+function createHud() {
+  const area = screen.getPrimaryDisplay().workArea;
+  const x = settings.hudX >= 0 ? settings.hudX : area.x + 40, y = settings.hudY >= 0 ? settings.hudY : area.y + 40;
+  hud = new BrowserWindow({
+    x, y, width: HUD_W, height: HUD_H, useContentSize: true, frame: false, transparent: true, backgroundColor: "#00000000", hasShadow: false,
+    resizable: false, minimizable: false, maximizable: false, fullscreenable: false, alwaysOnTop: true, title: "SpecLab Coach", icon: ICON, show: false,
+    webPreferences: web,
   });
-  void page(control, "index");
-  control.on("closed", () => { control = null; app.quit(); });
+  hud.setAlwaysOnTop(true, "screen-saver");
+  void page(hud, "hud");
+  hud.once("ready-to-show", () => hud?.show());
+  // right click anywhere on the window: the options live here, not in a title bar
+  hud.webContents.on("context-menu", () => hudMenu().popup({ window: hud! }));
+  hud.on("moved", () => { if (!hud) return; const [px, py] = hud.getPosition(); settings = { ...settings, hudX: px, hudY: py }; saveSettings(); });
+  hud.on("closed", () => { hud = null; });
 }
 
-function overlayBounds() {
-  const all = screen.getAllDisplays();
-  return (all[settings.display] ?? screen.getPrimaryDisplay()).bounds;
+function setBig(on: boolean) {
+  big = on;
+  if (!hud || hud.isDestroyed()) return;
+  hud.setContentSize(on ? HUD_W_BIG : HUD_W, on ? HUD_H_BIG : HUD_H);
+  all("ui:big", on);
 }
+
+function hudMenu() {
+  return Menu.buildFromTemplate([
+    { label: big ? "Normal size" : "Maximize graph", click: () => setBig(!big) },
+    { label: "Settings and shortcuts…", click: showLauncher },
+    { type: "separator" },
+    { label: drawing ? "Stop drawing (Ctrl+Shift+D)" : "Start drawing (Ctrl+Shift+D)", click: () => setDrawing(!drawing) },
+    { type: "separator" },
+    { label: hud?.isVisible() ? "Hide the window" : "Show the window", click: toggleHud },
+    { label: "Quit SpecLab Coach", click: quit },
+  ]);
+}
+
+function showLauncher() {
+  if (launcher && !launcher.isDestroyed()) { launcher.show(); launcher.focus(); return; }
+  launcher = new BrowserWindow({
+    width: 560, height: 760, resizable: false, maximizable: false, backgroundColor: "#0B0E14", title: "SpecLab Coach", autoHideMenuBar: true, icon: ICON,
+    webPreferences: web,
+  });
+  launcher.setMenu(null);
+  void page(launcher, "index");
+  // closing the launcher only hides it; the coach window keeps running
+  launcher.on("close", (e) => { if (!quitting) { e.preventDefault(); launcher?.hide(); } });
+  launcher.on("closed", () => { launcher = null; });
+}
+
+function toggleHud() {
+  if (!hud || hud.isDestroyed()) return createHud();
+  if (hud.isVisible()) hud.hide(); else hud.show();
+}
+function quit() { quitting = true; app.quit(); }
+
+const overlayBounds = () => (screen.getAllDisplays()[settings.display] ?? screen.getPrimaryDisplay()).bounds;
 
 function createOverlay() {
   overlay = new BrowserWindow({
     ...overlayBounds(), transparent: true, frame: false, resizable: false, movable: false, skipTaskbar: true, hasShadow: false,
-    alwaysOnTop: true, focusable: false, show: false, backgroundColor: "#00000000",
-    webPreferences: { preload: join(__dirname, "preload.js"), contextIsolation: true, nodeIntegration: false },
+    alwaysOnTop: true, focusable: false, show: false, backgroundColor: "#00000000", webPreferences: web,
   });
   overlay.setAlwaysOnTop(true, "screen-saver");
   overlay.setIgnoreMouseEvents(true, { forward: true });   // clicks go to iRacing until drawing is on
@@ -57,15 +108,15 @@ function setDrawing(on: boolean) {
     overlay.setFocusable(on);
     if (on) overlay.focus();
   }
-  both("drawing", on);
+  all("drawing", on);
 }
 
 function registerShortcuts() {
   const key = (accel: string, fn: () => void) => { try { globalShortcut.register(accel, fn); } catch { /* the key may be taken by another app */ } };
   const cmd = (c: Command) => () => engine?.command(c);
   key("CommandOrControl+Shift+D", () => setDrawing(!drawing));
-  key("CommandOrControl+Shift+Z", () => both("draw-action", "undo"));
-  key("CommandOrControl+Shift+C", () => both("draw-action", "clear"));
+  key("CommandOrControl+Shift+Z", () => all("draw-action", "undo"));
+  key("CommandOrControl+Shift+C", () => all("draw-action", "clear"));
   key("CommandOrControl+Shift+Space", cmd({ type: "toggle" }));
   key("CommandOrControl+Shift+Left", cmd({ type: "jump", to: "prevFrame" }));
   key("CommandOrControl+Shift+Right", cmd({ type: "jump", to: "nextFrame" }));
@@ -73,26 +124,64 @@ function registerShortcuts() {
   key("CommandOrControl+Shift+Down", cmd({ type: "speed", speed: 2, slow: true }));
 }
 
-app.whenReady().then(async () => {
-  loadSettings();
-  engine = new Engine((s) => both("state", s), (f) => both("frame", f));
-  createControl();
-  createOverlay();
-  registerShortcuts();
-  await engine.start();
-
+function registerIpc() {
   ipcMain.on("command", (_e, c: Command) => engine?.command(c));
   ipcMain.on("drawing", (_e, on: boolean) => setDrawing(on));
-  ipcMain.on("tool", (_e, d: DrawSettings) => both("tool", d));
-  ipcMain.on("draw-action", (_e, a: "undo" | "clear") => both("draw-action", a));
+  ipcMain.on("tool", (_e, d: DrawSettings) => all("tool", d));
+  ipcMain.on("draw-action", (_e, a: "undo" | "clear") => all("draw-action", a));
   ipcMain.handle("settings:get", () => settings);
   ipcMain.on("settings:set", (_e, s: Partial<AppSettings>) => {
     const moved = s.display !== undefined && s.display !== settings.display;
-    settings = { ...settings, ...s }; saveSettings(); both("settings", settings);
+    settings = { ...settings, ...s }; saveSettings(); all("settings", settings);
     if (moved && overlay && !overlay.isDestroyed()) overlay.setBounds(overlayBounds());
   });
   ipcMain.handle("displays", () => screen.getAllDisplays().map((d, i) => ({ index: i, label: `Screen ${i + 1} (${d.bounds.width}x${d.bounds.height})${d.id === screen.getPrimaryDisplay().id ? " - main" : ""}` })));
-});
+  ipcMain.on("ui:big", (_e, on: boolean) => setBig(on));
+  // the window follows the height of its content (the drawing tools open and close)
+  ipcMain.on("ui:fit", (_e, h: number) => { if (hud && !hud.isDestroyed() && !big && h > 100 && h < 900) hud.setContentSize(HUD_W, Math.round(h)); });
+  ipcMain.on("ui:drag-start", () => { if (hud) { const [x, y] = hud.getPosition(); dragFrom = { x, y }; } });
+  ipcMain.on("ui:drag-move", (_e, dx: number, dy: number) => { hud?.setPosition(Math.round(dragFrom.x + dx), Math.round(dragFrom.y + dy)); });
+  ipcMain.on("ui:launcher", showLauncher);
+  ipcMain.on("ui:toggle-hud", toggleHud);
+  ipcMain.on("ui:quit", quit);
+  ipcMain.on("ui:version", (e) => { e.returnValue = app.getVersion(); });
+}
 
-app.on("will-quit", () => { globalShortcut.unregisterAll(); engine?.stop(); });
-app.on("window-all-closed", () => app.quit());
+// The options of the taskbar icon (right click on it)
+function taskbarMenu() {
+  const run = (flag: string) => (app.isPackaged ? flag : `"${app.getAppPath()}" ${flag}`);
+  app.setUserTasks([
+    { program: process.execPath, arguments: run("--settings"), iconPath: process.execPath, iconIndex: 0, title: "Settings and shortcuts", description: "Open the settings" },
+    { program: process.execPath, arguments: run("--maximize"), iconPath: process.execPath, iconIndex: 0, title: "Maximize / normal graph", description: "Switch the size of the coach window" },
+    { program: process.execPath, arguments: run("--toggle"), iconPath: process.execPath, iconIndex: 0, title: "Hide / show the window", description: "Hide or show the coach window" },
+    { program: process.execPath, arguments: run("--exit"), iconPath: process.execPath, iconIndex: 0, title: "Quit", description: "Close SpecLab Coach" },
+  ]);
+}
+function handleArgs(argv: string[]) {
+  if (argv.includes("--settings")) showLauncher();
+  if (argv.includes("--maximize")) setBig(!big);
+  if (argv.includes("--toggle")) toggleHud();
+  if (argv.includes("--exit")) quit();
+}
+
+if (!app.requestSingleInstanceLock()) { app.quit(); } else {
+  app.on("second-instance", (_e, argv) => handleArgs(argv));
+  app.setAppUserModelId("com.speclab.coach");
+
+  app.whenReady().then(async () => {
+    loadSettings();
+    engine = new Engine((s) => all("state", s), (f) => all("frame", f));
+    registerIpc();
+    createHud();
+    createOverlay();
+    showLauncher();
+    registerShortcuts();
+    taskbarMenu();
+    await engine.start();
+
+  });
+
+  app.on("before-quit", () => { quitting = true; });
+  app.on("will-quit", () => { globalShortcut.unregisterAll(); engine?.stop(); });
+  app.on("window-all-closed", () => app.quit());
+}

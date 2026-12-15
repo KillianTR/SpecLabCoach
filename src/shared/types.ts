@@ -17,6 +17,9 @@ export interface CoachState {
   slowMotion: boolean;      // when true the speed is a fraction (1/speed)
   camCarIdx: number;        // the car the camera is following
   camGroup: number;
+  lap: number;              // lap number of the followed car
+  lastLap: number;          // seconds, 0 when there is none
+  bestLap: number;
 }
 
 /** One telemetry sample (about 60 per second) */
@@ -50,9 +53,11 @@ export interface AppSettings {
   units: "kmh" | "mph";
   overlayGraph: boolean;    // show the inputs graph over the game
   overlayGraphSize: "s" | "m" | "l";
+  hudX: number;             // where the coach window was left (-1 = default place)
+  hudY: number;
 }
 
-export const DEFAULT_SETTINGS: AppSettings = { display: 0, windowSeconds: 12, units: "kmh", overlayGraph: false, overlayGraphSize: "m" };
+export const DEFAULT_SETTINGS: AppSettings = { display: 0, windowSeconds: 12, units: "kmh", overlayGraph: false, overlayGraphSize: "m", hudX: -1, hudY: -1 };
 
 /** What the preload script gives the windows (window.coach) */
 export interface CoachBridge {
@@ -71,6 +76,18 @@ export interface CoachBridge {
   setSettings(s: Partial<AppSettings>): void;
   onSettings(cb: (s: AppSettings) => void): () => void;
   displays(): Promise<{ index: number; label: string }[]>;
+  // the coach window (HUD) and the launcher
+  ui: {
+    big: (on: boolean) => void;               // the big graph view
+    onBig: (cb: (on: boolean) => void) => () => void;
+    fit: (height: number) => void;            // the HUD asks for the height its content needs
+    dragStart: () => void;
+    dragMove: (dx: number, dy: number) => void;
+    showLauncher: () => void;
+    toggleHud: () => void;
+    quit: () => void;
+    version: string;
+  };
 }
 
 declare global { interface Window { coach?: CoachBridge } }

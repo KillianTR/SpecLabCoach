@@ -22,5 +22,16 @@ const bridge: CoachBridge = {
   setSettings: (s) => ipcRenderer.send("settings:set", s),
   onSettings: (cb) => listen("settings", cb),
   displays: () => ipcRenderer.invoke("displays"),
+  ui: {
+    big: (on) => ipcRenderer.send("ui:big", on),
+    onBig: (cb) => listen("ui:big", cb),
+    fit: (h) => ipcRenderer.send("ui:fit", h),
+    dragStart: () => ipcRenderer.send("ui:drag-start"),
+    dragMove: (dx, dy) => ipcRenderer.send("ui:drag-move", dx, dy),
+    showLauncher: () => ipcRenderer.send("ui:launcher"),
+    toggleHud: () => ipcRenderer.send("ui:toggle-hud"),
+    quit: () => ipcRenderer.send("ui:quit"),
+    version: ipcRenderer.sendSync("ui:version") as string,
+  },
 };
 contextBridge.exposeInMainWorld("coach", bridge);

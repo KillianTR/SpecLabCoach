@@ -8,6 +8,7 @@ const hub = <T,>() => { const set = new Set<Cb<T>>(); return { on: (cb: Cb<T>) =
 
 function browserBridge(): CoachBridge {
   const state = hub<CoachState>(), frame = hub<Frame>(), drawing = hub<boolean>(), tool = hub<DrawSettings>(), action = hub<"undo" | "clear">(), settings = hub<AppSettings>();
+  const big = hub<boolean>();
   const engine = new MockEngine((s) => state.emit(s), (f) => frame.emit(f));
   engine.start();
   let current: AppSettings = { ...DEFAULT_SETTINGS };
@@ -30,6 +31,7 @@ function browserBridge(): CoachBridge {
     getSettings: async () => current,
     setSettings: (s) => { current = { ...current, ...s }; settings.emit(current); send("settings", current); }, onSettings: settings.on,
     displays: async () => [{ index: 0, label: "Screen 1 (simulated)" }],
+    ui: { big: (on) => big.emit(on), onBig: big.on, fit: () => {}, dragStart: () => {}, dragMove: () => {}, showLauncher: () => {}, toggleHud: () => {}, quit: () => {}, version: "dev" },
   };
 }
 

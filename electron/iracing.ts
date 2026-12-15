@@ -16,7 +16,7 @@ export class Engine {
   private t0 = Date.now();
   private sessionTick = 0;
   private forceMock = process.env.COACH_MOCK === "1";
-  private s: CoachState = { connected: false, simulated: false, track: "", playerCarIdx: 0, drivers: [], cameras: [], isReplay: false, frame: 0, frameEnd: 0, speed: 0, slowMotion: false, camCarIdx: 0, camGroup: 0 };
+  private s: CoachState = { connected: false, simulated: false, track: "", playerCarIdx: 0, drivers: [], cameras: [], isReplay: false, frame: 0, frameEnd: 0, speed: 0, slowMotion: false, camCarIdx: 0, camGroup: 0, lap: 0, lastLap: 0, bestLap: 0 };
 
   constructor(private onState: (s: CoachState) => void, private onFrame: (f: Frame) => void) {
     this.mock = new MockEngine((s) => { if (!this.live) this.onState(s); }, (f) => { if (!this.live) this.onFrame(f); });
@@ -97,6 +97,9 @@ export class Engine {
     s.speed = this.val(t, "ReplayPlaySpeed");
     s.slowMotion = this.val(t, "ReplayPlaySlowMotion") === 1;
     const car = s.camCarIdx, own = car === s.playerCarIdx;
+    s.lap = Math.max(0, this.val(t, "CarIdxLap", car));
+    s.lastLap = Math.max(0, this.val(t, "CarIdxLastLapTime", car));
+    s.bestLap = Math.max(0, this.val(t, "CarIdxBestLapTime", car));
     const f: Frame = {
       t: Date.now() - this.t0,
       throttle: own ? this.val(t, "Throttle") : 0,

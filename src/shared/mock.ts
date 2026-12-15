@@ -30,7 +30,7 @@ export class MockEngine {
       { carIdx: 3, number: "48", name: "Driver Four", car: "Lamborghini Huracán GT3 EVO" },
     ],
     cameras: [ { num: 1, name: "Nose" }, { num: 2, name: "Gearbox" }, { num: 3, name: "Roll Bar" }, { num: 4, name: "LF Susp" }, { num: 5, name: "Cockpit" }, { num: 6, name: "Chase" }, { num: 7, name: "Far Chase" }, { num: 8, name: "TV1" } ],
-    isReplay: true, frame: 1200, frameEnd: LAP_FRAMES * 5, speed: 1, slowMotion: false, camCarIdx: 0, camGroup: 5,
+    isReplay: true, frame: 1200, frameEnd: LAP_FRAMES * 5, speed: 1, slowMotion: false, camCarIdx: 0, camGroup: 5, lap: 1, lastLap: 0, bestLap: 0,
   };
   constructor(private onState: (s: CoachState) => void, private onFrame: (f: Frame) => void) {}
 
@@ -53,6 +53,9 @@ export class MockEngine {
       t: Date.now() - this.t0, throttle: own ? l.throttle : 0, brake: own ? l.brake : 0, clutch: 0, steer: l.steer, speed: l.speed,
       gear: Math.max(2, Math.min(6, Math.round(l.speed / 14))), rpm: 4500 + l.speed * 55, lapPct, carIdx: s.camCarIdx, pedals: own,
     };
+    s.lap = Math.floor(s.frame / LAP_FRAMES) + 1;
+    s.lastLap = s.lap > 1 ? 90.2 + ((s.camCarIdx * 0.7 + s.lap * 0.31) % 1.4) : 0;
+    s.bestLap = s.lap > 1 ? 89.6 + (s.camCarIdx * 0.5) : 0;
     this.onFrame(f);
     if (++this.tick % 6 === 0) this.onState({ ...s });
   }
