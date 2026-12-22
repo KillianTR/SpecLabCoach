@@ -7,7 +7,7 @@ import { Graph } from "../control/Graph";
 import { useCoachState, useDrawing, useFrames, useSettings } from "../control/hooks";
 
 const FWD = [1, 2, 4, 8, 16], BACK = [-1, -2, -4, -8], SLOW = [2, 4, 8];
-const COLORS = ["#FACC15", "#FFFFFF", "#06B6D4", "#2563EB", "#FF4D5E", "#2EF2A0"];
+const COLORS = ["#FACC15", "#FFFFFF", "#00FFEC", "#2563EB", "#FF4D5E", "#2EF2A0"];
 // The only camera views the coaches use, in the order they rotate
 const VIEWS = ["nose", "chase", "far chase", "cockpit"];
 const TOOLS: [Tool, string][] = [["pen", "Pen"], ["line", "Line"], ["arrow", "Arrow"], ["circle", "Circle"], ["rect", "Box"]];
