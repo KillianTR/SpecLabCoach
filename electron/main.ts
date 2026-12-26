@@ -4,12 +4,31 @@
 import { app, BrowserWindow, dialog, globalShortcut, ipcMain, Menu, screen, shell } from "electron";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { autoUpdater } from "electron-updater";
 import { Engine } from "./iracing";
 import { DEFAULT_SETTINGS, type AppSettings, type Command, type DrawSettings } from "../src/shared/types";
 
 const RENDERER = join(__dirname, "../../dist-renderer");
 const ICON = app.isPackaged ? join(process.resourcesPath, "icon.png") : join(__dirname, "../../build/icon.png");
 const DEV = process.env.VITE_DEV_URL;
+
+/* Updates: the installed app looks for a newer version on start and every 4 hours, downloads it in the background and
+   asks to restart. If the person says later, it installs when they close the app. */
+function updates() {
+  if (!app.isPackaged) return;
+  autoUpdater.autoDownload = true;
+  autoUpdater.autoInstallOnAppQuit = true;
+  autoUpdater.on("update-downloaded", (info) => {
+    const win = launcher && !launcher.isDestroyed() ? launcher : undefined;
+    const opts = { type: "info" as const, buttons: ["Restart now", "Later"], defaultId: 0, cancelId: 1, title: "SpecLab Coach", message: "SpecLab Coach " + info.version + " is ready.", detail: "Restart to finish the update. If you choose Later, it installs when you close the app." };
+    (win ? dialog.showMessageBox(win, opts) : dialog.showMessageBox(opts)).then((r) => { if (r.response === 0) { quitting = true; autoUpdater.quitAndInstall(true, true); } });
+  });
+  autoUpdater.on("error", (e) => console.log("update", e && e.message));
+  const check = () => { autoUpdater.checkForUpdates().catch((e) => console.log("update", e && e.message)); };
+  check();
+  setInterval(check, 4 * 60 * 60 * 1000);
+}
+
 const BIG = { w: 1040, h: 600 }, MIN = { w: 560, h: 300 }, MAX = { w: 1700, h: 950 };
 
 let hud: BrowserWindow | null = null;
@@ -209,6 +228,7 @@ if (!app.requestSingleInstanceLock()) { app.quit(); } else {
     showLauncher();
     registerShortcuts();
     taskbarMenu();
+    updates();
     await engine.start();
 
   });

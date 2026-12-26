@@ -20,6 +20,11 @@ Internal tool for SpecLab coaches. It controls the iRacing replay, shows live in
 
 Installer: run the "Windows installer" workflow on GitHub (Actions) and download the artifact, or `npm run dist`.
 
+## Publish an update (auto-update)
+1. Change the version in `package.json` (and the two `version` lines at the top of `package-lock.json`).
+2. Commit, push, then push a tag with the same number: `git tag v0.3.1 && git push origin v0.3.1`.
+3. GitHub builds the installer and publishes it as a release. Installed copies check on start and every 4 hours, download it and ask to restart.
+
 ## Shortcuts (work inside iRacing)
 Ctrl+Shift+D drawing on/off, +Z undo, +C clear, +Space play/pause, +Left/Right frame step, +Up faster, +Down slow motion.
 
